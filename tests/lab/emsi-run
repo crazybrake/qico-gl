@@ -1,0 +1,4 @@
+#!/bin/sh
+# EMSI over TCP (IFC) on 60179, as qico-telnet/qico on the real node.
+exec 2>&1
+exec /usr/bin/tcpsvd -v -u ftn:ftn 0 60179 /usr/sbin/qico -a auto
