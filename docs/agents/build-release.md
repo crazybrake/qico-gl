@@ -109,6 +109,12 @@ The list of PR branches in `stage` now:
 | glasslike/qico#21 | `fix-binkp-2gib-send` | `qico-gl` |
 | glasslike/qico#22 | `fix-rxopen-dot-names` | `qico-gl` |
 | glasslike/qico#23 | `fix-zmodem-zcrc-nul` | `qico-gl` |
+| glasslike/qico#24 | `fix-flagexp-regen` | `qico-gl` |
+| glasslike/qico#25 | `fix-islocked-fclose` | `qico-gl` |
+| glasslike/qico#26 | `fix-log-syslog-priority` | `qico-gl` |
+| glasslike/qico#27 | `fix-log-va-start` | `qico-gl` |
+| glasslike/qico#28 | `fix-qcchist-localtime` | `qico-gl` |
+| glasslike/qico#29 | `build-wall-cleanup` | `qico-gl` |
 
 The branches of #16 to #18 were pushed to `glasslike/qico` before this fork
 existed; new PR branches are in this fork.
