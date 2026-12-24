@@ -28,7 +28,7 @@ changes to `glasslike/qico`.
 Version (`debian/ci-version`, written into `debian/changelog` by CI):
 
 `AC_INIT` comes from `glasslike/dev`, for example `0.60.6-dev`;
-`ci-version` drops the `-dev`, so a build of master is `0.60.6~gitN.SHA-1`
+`ci-version` drops the `-dev`, so a build of `node` is `0.60.6~gitN.SHA-1`
 and sorts before the release `0.60.6`.
 
 | Commit | AC_INIT | Package version |
@@ -45,3 +45,66 @@ Release: the version and the release are made in `glasslike/qico`
 is rebased onto it, tag the release commit of `node` `vX.Y.Z` (it must
 equal `AC_INIT`) and push the tag: the CI makes a GitHub release with the
 `.deb` files.
+
+## Stage: open PRs before the merge
+
+The way of a fix:
+
+```text
+glasslike/qico  dev ──●──────────────●(merge of PR)──────────►
+                       \             ↑                \
+fork   dev (copy) ──────●            │                 ● sync (Sync fork)
+                         \           │                  \
+       fix-x              ●──● ── PR ┘ (fork → glasslike  \
+                               \        dev, owner's OK)   \
+       node   ●──●──●──●  (dev + packaging)  ── rebase ──── ●──●──●──●
+                        \    \                              \
+       stage             M(fix-x)  → .deb → node 2:5030/87     M(the other open PRs)
+```
+
+1. `fix-x` branches from `dev`, is tested in the lab, and its PR goes
+   from the fork to `glasslike/qico` `dev`.
+2. Until the merge, `stage` takes `fix-x` with a merge, and the node runs
+   a package of `stage`.
+3. After the merge, `dev` of the fork is synced, `node` is rebased onto
+   it, `fix-x` leaves the list of `stage`, and its branch is deleted.
+
+The node runs fixes before glasslike merges them. Branch `stage` of this
+fork is `node` plus a `--no-ff` merge of each open PR branch, one merge
+commit per PR (`stage: merge glasslike/qico#N (branch)`). The Debian CI
+builds it like any branch; its artifact `qico-debs-<version>` is the
+package for the image of the node.
+
+Rules:
+
+- Never commit on `stage` and never open a PR from it: it is rebuilt from
+  `node` each time. Fixes stay on their `fix-*` branches from `dev`.
+- A PR branch goes into `stage` after its lab test and its PR. When
+  glasslike merges the PR, drop its branch from the list: after the sync
+  the fix is in `dev` and `node`.
+- Rebuild after each change of `node` or of the list, then force-push (the
+  owner's OK):
+
+```sh
+git fetch glasslike && git fetch qico-gl
+git switch -C stage qico-gl/node
+for pr in 16:glasslike/qcc-stdin-eof-dev 19:qico-gl/fix-janus-rpos-time-t; do
+  git merge --no-ff --no-edit -m "stage: merge glasslike/qico#${pr%%:*} (${pr#*:})" "${pr#*:}"
+done
+git push -f qico-gl stage
+```
+
+A conflict in the loop means two open PRs change the same lines: stop and
+ask the owner, do not resolve it on `stage`.
+
+The list of PR branches in `stage` now:
+
+| PR | Branch | Repository |
+|---|---|---|
+| glasslike/qico#16 | `qcc-stdin-eof-dev` | `glasslike` |
+| glasslike/qico#17 | `binlog-ftruncate-log` | `glasslike` |
+| glasslike/qico#18 | `rootdir-chdir-log` | `glasslike` |
+| glasslike/qico#19 | `fix-janus-rpos-time-t` | `qico-gl` |
+
+The branches of #16 to #18 were pushed to `glasslike/qico` before this fork
+existed; new PR branches are in this fork.
