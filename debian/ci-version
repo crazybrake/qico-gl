@@ -1,0 +1,32 @@
+#!/bin/sh
+# Print the Debian version for a CI build of this tree.
+#   tag vX.Y.Z on HEAD  -> X.Y.Z-1   (X.Y.Z must equal AC_INIT)
+#   other commits, AC_INIT already raised past the last tag
+#                       -> X.Y.Z~gitN.SHA-1  (sorts before release X.Y.Z)
+#   other commits, AC_INIT still equal to the last tag
+#                       -> X.Y.Z+gitN.SHA-1  (sorts after release X.Y.Z)
+# X.Y.Z is the version in AC_INIT of configure.ac (without -dev), N the number of
+# commits since the last v* tag, SHA the short hash.
+set -eu
+cd "$(dirname "$0")/.."
+ver=$(sed -n 's/^AC_INIT(\[qico\],\[\([^]]*\)\].*/\1/p' configure.ac)
+[ -n "$ver" ] || { echo "ci-version: no AC_INIT version" >&2; exit 1; }
+# glasslike/qico opens a version as X.Y.Z-dev: build it as X.Y.Z, which
+# is raised past the last tag, so it gets "~" and sorts before X.Y.Z
+ver=${ver%-dev}
+tag=$(git tag --points-at HEAD --list 'v[0-9]*' | head -1)
+if [ -n "$tag" ]; then
+  if [ "${tag#v}" != "$ver" ]; then
+    echo "ci-version: tag $tag does not match AC_INIT $ver" >&2; exit 1
+  fi
+  echo "$ver-1"
+  exit 0
+fi
+sep='~'
+if last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null); then
+  n=$(git rev-list --count "$last"..HEAD)
+  [ "${last#v}" = "$ver" ] && sep='+'
+else
+  n=$(git rev-list --count HEAD)
+fi
+echo "$ver$sep"git"$n.$(git rev-parse --short=7 HEAD)-1"
