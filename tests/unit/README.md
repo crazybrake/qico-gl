@@ -42,3 +42,4 @@ more with the sanitizers on Linux.
 |---|---|
 | `test_crc.c` | CRC32 of `crc.c` and of ZModem against the CRC-32 check value; NUL bytes count |
 | `test_flagexp.c` | if-expressions: flags of the remote node, the operators give 0 or 1, many parses one after the other, a bad expression |
+| `test_tools.c` | `qbasename()`; `islocked()` with no file, an empty, a live and a stale pid file, and no descriptor lost |
