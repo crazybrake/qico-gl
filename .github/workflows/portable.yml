@@ -13,6 +13,10 @@ name: portable
 # -Wformat-truncation (qico cuts paths and log lines with snprintf on
 # purpose) and -Wformat-zero-length (title("") and sline("") clear the
 # status line).
+#
+# The unit tests (tests/unit, not in the tarball) go to each system as
+# unit.tgz and run after the build. The job sanitize builds the tree with
+# AddressSanitizer and UndefinedBehaviorSanitizer and runs them again.
 
 on:
   push:
@@ -45,11 +49,14 @@ jobs:
           ./configure
           make distcheck
           ls -l qico-*.tar.gz
+          tar czf unit.tgz tests/unit
 
       - uses: actions/upload-artifact@v7
         with:
           name: qico-dist
-          path: qico-*.tar.gz
+          path: |
+            qico-*.tar.gz
+            unit.tgz
 
   macos:
     needs: dist
@@ -70,6 +77,8 @@ jobs:
           make CFLAGS="$WFLAGS"
           file src/qico src/qctl src/qcc
           { ./src/qico -h 2>&1 || true; } | head -2
+          tar xzf ../unit.tgz
+          sh tests/unit/run.sh
 
   linux:
     needs: dist
@@ -109,6 +118,8 @@ jobs:
           ./configure CPPFLAGS="$CPPX"
           make CFLAGS="$WFLAGS"
           file src/qico src/qctl src/qcc
+          tar xzf ../unit.tgz
+          sh tests/unit/run.sh
           SH
           if [ -n "$IMAGE" ]; then
             # the default seccomp profile of the runner's Docker blocks
@@ -143,6 +154,8 @@ jobs:
             gmake CFLAGS="$WFLAGS"
             file src/qico src/qctl src/qcc
             { ./src/qico -h 2>&1 || true; } | head -2
+            tar xzf ../unit.tgz
+            MAKE=gmake sh tests/unit/run.sh
 
   netbsd:
     needs: dist
@@ -164,6 +177,8 @@ jobs:
             gmake CFLAGS="$WFLAGS"
             file src/qico src/qctl src/qcc
             { ./src/qico -h 2>&1 || true; } | head -2
+            tar xzf ../unit.tgz
+            MAKE=gmake sh tests/unit/run.sh
 
   openbsd:
     needs: dist
@@ -185,3 +200,26 @@ jobs:
             gmake CFLAGS="$WFLAGS"
             file src/qico src/qctl src/qcc
             { ./src/qico -h 2>&1 || true; } | head -2
+            tar xzf ../unit.tgz
+            MAKE=gmake sh tests/unit/run.sh
+
+  sanitize:
+    needs: dist
+    runs-on: ubuntu-latest
+    env:
+      SAN: -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qico-dist
+      - name: Unit tests with ASan and UBSan
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            libncurses-dev >/dev/null
+          tar xzf qico-*.tar.gz
+          cd qico-*/
+          ./configure
+          make CFLAGS="$SAN -Wall" LDFLAGS="$SAN"
+          tar xzf ../unit.tgz
+          EXTRA_CFLAGS="$SAN" sh tests/unit/run.sh

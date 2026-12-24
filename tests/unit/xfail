@@ -1,0 +1,4 @@
+# Tests that fail on dev for a known open problem: run.sh reports them,
+# but does not fail. On a tree with the fix they pass, and run.sh says to
+# remove the line. One test per line: the name, then the issue.
+test_flagexp crazybrake/qico-gl#1
