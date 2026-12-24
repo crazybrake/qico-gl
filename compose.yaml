@@ -1,0 +1,15 @@
+services:
+  qico:
+    build:
+      context: .
+    image: qico:2.5030.87.87
+    container_name: qico
+    restart: unless-stopped
+    ports:
+      - "24554:24554/tcp"
+      - "127.0.0.1:60178:60178/tcp"
+    volumes:
+      - ./state/spool:/var/spool/ftn
+      - ./state/log:/var/log/qico
+      - ./f87-passwd:/run/secrets/f87-passwd:ro
+    stop_grace_period: 30s

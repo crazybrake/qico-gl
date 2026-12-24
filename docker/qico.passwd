@@ -1,0 +1,3 @@
+# Replace CHANGE_ME with the session password for the uplink 2:5030/87.
+# Keep this file out of version control after inserting a real password.
+password        2:5030/87              CHANGE_ME
