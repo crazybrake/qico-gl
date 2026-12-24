@@ -6,9 +6,15 @@ this file: one issue per finding (what, where, how to see it), labels
 `node-only` (packaging, CI, lab, notes), `known-limit`, `tests`, `ci`. Then
 a branch `fix-*` from `dev` with a unit test in `tests/unit` (in
 `tests/unit/xfail` with the issue while the fix is not in `dev`), and a PR
-to `glasslike/qico` `dev` that names the issue ("Found in
-crazybrake/qico-gl#N"); close the issue when the PR is merged and `dev` is
-synced. This file keeps the old list and pointers.
+to `glasslike/qico` `dev` that names the issue in its body
+(`Fixes crazybrake/qico-gl#N`: the issue then shows the PR and its state).
+Status labels: `status: in progress` (a branch in work, assignee set),
+`status: in PR` (the fix is in an open PR and in `stage`); no status label
+means not started. The issue does not close by itself (the PR goes to
+`dev`, the default branch of glasslike is `master`): when the PR is merged
+and `dev` is synced, close it with a comment "merged in glasslike/qico#N
+(`<commit>`)" and remove its line from `tests/unit/xfail`. This file keeps
+the old list and pointers.
 
 ## Open
 
