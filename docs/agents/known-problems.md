@@ -1,25 +1,23 @@
 # Known problems
 
-Problems found in qico. Move an entry to "Fixed" with its PR when the PR is
-merged. PR numbers without a repository are of the old fork
-`crazybrake/qico`; new fixes go to `glasslike/qico` from branches of this
-fork.
+New findings go to the issues of this fork, `crazybrake/qico-gl`, not to
+this file: one issue per finding (what, where, how to see it), labels
+`bug`, `build`, `upstream` (to fix by a PR to `glasslike/qico`),
+`node-only` (packaging, CI, lab, notes), `known-limit`, `tests`, `ci`. Then
+a branch `fix-*` from `dev` with a unit test in `tests/unit` (in
+`tests/unit/xfail` with the issue while the fix is not in `dev`), and a PR
+to `glasslike/qico` `dev` that names the issue ("Found in
+crazybrake/qico-gl#N"); close the issue when the PR is merged and `dev` is
+synced. This file keeps the old list and pointers.
 
 ## Open
 
-- Files of 2 GiB and more: binkp leaves them in the outbound
-  (`glasslike/qico#21`); Hydra and ZModem send them, but the sizes in the
-  log and in qcc are wrong (`int` in `pfile_t`). Real support needs 64-bit
-  sizes and offsets in `sendf`/`recvf` (`src/qcconst.h`), every protocol
-  and the qcc IPC (`FETCH32`).
-- ZModem ZCRC answer: `ls_zsendfinfo()` stopped the CRC at the first NUL
-  byte of the file (`getc() > 0`); fixed on `fix-zmodem-zcrc-nul`,
-  `glasslike/qico#23`. qico does not ask for ZCRC itself, so `tests/lab`
-  does not see it: test it with a receiver that asks.
-- qcc hangup (`h`) does not end a binkp or other IP session: qcc sends
-  `QR_HANGUP` only to the session over UDP, and the session reads it at the
-  top of its loop, while it waits in `select()` on the link socket for up
-  to `bptimeout`.
+- The open issues: `gh issue list -R crazybrake/qico-gl`. Among them: 2 GiB
+  files in Hydra and ZModem (#5, `known-limit`), qcc hangup of an IP
+  session (#4).
+- ZModem ZCRC answer: `glasslike/qico#23`. qico does not ask for ZCRC
+  itself, so `tests/lab` does not see it; `tests/unit/test_crc.c` checks
+  the CRC.
 
 ## Fixes of the old master to check in glasslike dev
 
