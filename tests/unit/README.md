@@ -43,7 +43,9 @@ gcovr -r . -f src/ --html-details coverage/index.html
 - Set up only the state that the function reads (for example `rnode` for
   `flagexp()`); do not change the code of qico only for a test.
 - A test that fails on `dev` for a known open problem goes into `xfail`
-  with its issue: `run.sh` reports it and does not fail. When the fix is in
+  with the number of its checks that fail for it and the issue: `run.sh`
+  reports it and does not fail. Another number of failed checks is a new
+  failure (a known problem must not hide a new one). When the fix is in
   `dev`, `run.sh` says so; remove the line.
 
 ## Tests
