@@ -17,6 +17,8 @@ name: portable
 # The unit tests (tests/unit, not in the tarball) go to each system as
 # unit.tgz and run after the build. The job sanitize builds the tree with
 # AddressSanitizer and UndefinedBehaviorSanitizer and runs them again.
+# The job coverage builds with --coverage, runs them, and shows what
+# they cover: a table in the job summary, an HTML report as an artifact.
 
 on:
   push:
@@ -223,3 +225,32 @@ jobs:
           make CFLAGS="$SAN -Wall" LDFLAGS="$SAN"
           tar xzf ../unit.tgz
           EXTRA_CFLAGS="$SAN" sh tests/unit/run.sh
+
+  coverage:
+    needs: dist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qico-dist
+      - name: Unit tests with coverage
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            libncurses-dev gcovr >/dev/null
+          tar xzf qico-*.tar.gz
+          cd qico-*/
+          ./configure
+          make CFLAGS="-O0 -g --coverage" LDFLAGS="--coverage"
+          tar xzf ../unit.tgz
+          EXTRA_CFLAGS="--coverage" sh tests/unit/run.sh
+          mkdir -p ../coverage
+          gcovr -r . -f src/ --print-summary \
+            --json-summary ../coverage/summary.json \
+            --html-details ../coverage/index.html
+          python3 tests/unit/coverage.py ../coverage/summary.json \
+            >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/
