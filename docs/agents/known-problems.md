@@ -7,10 +7,15 @@ fork.
 
 ## Open
 
-- Files of 2 GiB and more are refused (PR #18: not sent, kept in the
-  outbound; M_SKIP on receive). Sending them needs 64-bit sizes and offsets
-  in `sendf`/`recvf` (`src/qcconst.h`), every protocol and the qcc IPC
-  (`FETCH32`).
+- Files of 2 GiB and more: binkp leaves them in the outbound
+  (`glasslike/qico#21`); Hydra and ZModem send them, but the sizes in the
+  log and in qcc are wrong (`int` in `pfile_t`). Real support needs 64-bit
+  sizes and offsets in `sendf`/`recvf` (`src/qcconst.h`), every protocol
+  and the qcc IPC (`FETCH32`).
+- ZModem ZCRC answer: `ls_zsendfinfo()` stopped the CRC at the first NUL
+  byte of the file (`getc() > 0`); fixed on `fix-zmodem-zcrc-nul`,
+  `glasslike/qico#23`. qico does not ask for ZCRC itself, so `tests/lab`
+  does not see it: test it with a receiver that asks.
 - qcc hangup (`h`) does not end a binkp or other IP session: qcc sends
   `QR_HANGUP` only to the session over UDP, and the session reads it at the
   top of its loop, while it waits in `select()` on the link socket for up

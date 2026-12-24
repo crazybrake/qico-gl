@@ -108,6 +108,7 @@ The list of PR branches in `stage` now:
 | glasslike/qico#20 | `fix-time-t-formats` | `qico-gl` |
 | glasslike/qico#21 | `fix-binkp-2gib-send` | `qico-gl` |
 | glasslike/qico#22 | `fix-rxopen-dot-names` | `qico-gl` |
+| glasslike/qico#23 | `fix-zmodem-zcrc-nul` | `qico-gl` |
 
 The branches of #16 to #18 were pushed to `glasslike/qico` before this fork
 existed; new PR branches are in this fork.
