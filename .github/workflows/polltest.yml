@@ -1,0 +1,27 @@
+name: polltest
+# temporary: the stdin_gone() poll() check of glasslike/qico#16 on the BSDs
+on: push
+jobs:
+  bsd:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [freebsd, netbsd, openbsd]
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.os == 'freebsd'
+        uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          run: cc -Wall -o pt polltest.c && uname -sr && ./pt
+      - if: matrix.os == 'netbsd'
+        uses: vmactions/netbsd-vm@v1
+        with:
+          usesh: true
+          run: cc -Wall -o pt polltest.c && uname -sr && ./pt
+      - if: matrix.os == 'openbsd'
+        uses: vmactions/openbsd-vm@v1
+        with:
+          usesh: true
+          run: cc -Wall -o pt polltest.c && uname -sr && ./pt
