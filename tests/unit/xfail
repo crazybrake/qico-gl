@@ -1,6 +1,8 @@
 # Tests that fail on dev for a known open problem: run.sh reports them,
 # but does not fail. On a tree with the fix they pass, and run.sh says to
-# remove the line. One test per line: the name, then the issue.
-test_flagexp crazybrake/qico-gl#1
-test_tools crazybrake/qico-gl#3
-test_log crazybrake/qico-gl#2
+# remove the line. One test per line: the name, the number of checks
+# that fail on dev for this problem, then the issue. Another number of
+# failed checks is a new failure, and run.sh fails.
+test_flagexp 2 crazybrake/qico-gl#1
+test_tools 3 crazybrake/qico-gl#3
+test_log 3 crazybrake/qico-gl#2

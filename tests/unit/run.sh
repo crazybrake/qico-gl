@@ -6,7 +6,8 @@
 # fails; this script returns 1 when a test fails or does not build.
 # EXTRA_CFLAGS is added to the compiler flags of the tests (for example
 # the sanitizer flags; build the tree with the same flags). A test in
-# the file xfail fails for a known open problem and does not count.
+# the file xfail fails for a known open problem with the number of
+# failed checks given there and does not count; any other number fails.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 top=$(cd "${1:-$here/../..}" && pwd)
@@ -41,11 +42,20 @@ for t in "$here"/test_*.c; do
 		fail=1
 		continue
 	fi
+	# xfail: "<test> <failed checks> <issue>"
 	known=$(sed -n "s/^$n[[:space:]][[:space:]]*//p" "$here/xfail")
-	if ( cd "$out" && "./$n" ); then
-		[ -n "$known" ] && echo "$n: passes now; remove it from tests/unit/xfail ($known)"
+	want=${known%%[[:space:]]*}
+	issue=${known#*[[:space:]]}
+	res=$( cd "$out" && "./$n" 2>&1 ); rc=$?
+	printf '%s\n' "$res"
+	got=$(printf '%s\n' "$res" | sed -n 's/^.*: [0-9]* checks, \([0-9]*\) failed$/\1/p' | tail -1)
+	if [ $rc = 0 ]; then
+		[ -n "$known" ] && echo "$n: passes now; remove it from tests/unit/xfail ($issue)"
+	elif [ -n "$known" ] && [ "$got" = "$want" ]; then
+		echo "$n: $got failed checks, a known problem: $issue"
 	elif [ -n "$known" ]; then
-		echo "$n: fails, a known problem: $known"
+		echo "$n: ${got:-?} failed checks, not the $want of $issue: a new failure"
+		fail=1
 	else
 		fail=1
 	fi
