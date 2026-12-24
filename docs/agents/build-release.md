@@ -62,12 +62,12 @@ fork   dev (copy) ──────●            │                 ● sync 
        stage             M(fix-x)  → .deb → node 2:5030/87     M(the other open PRs)
 ```
 
-1. `fix-x` branches from `dev`, is tested in the lab, and its PR goes
-   from the fork to `glasslike/qico` `dev`.
-2. Until the merge, `stage` takes `fix-x` with a merge, and the node runs
-   a package of `stage`.
-3. After the merge, `dev` of the fork is synced, `node` is rebased onto
-   it, `fix-x` leaves the list of `stage`, and its branch is deleted.
+1. `fix-x` branches from `dev`, is tested in the lab, and its PR goes from
+   the fork to `glasslike/qico` `dev`.
+2. Until the merge, `stage` takes `fix-x` with a merge, and the node runs a
+   package of `stage`.
+3. After the merge, `dev` of the fork is synced, `node` is rebased onto it,
+   `fix-x` leaves the list of `stage`, and its branch is deleted.
 
 The node runs fixes before glasslike merges them. Branch `stage` of this
 fork is `node` plus a `--no-ff` merge of each open PR branch, one merge
@@ -88,7 +88,7 @@ Rules:
 ```sh
 git fetch glasslike && git fetch qico-gl
 git switch -C stage qico-gl/node
-for pr in 16:glasslike/qcc-stdin-eof-dev 19:qico-gl/fix-janus-rpos-time-t; do
+for pr in 16:glasslike/qcc-stdin-eof-dev 20:qico-gl/fix-time-t-formats; do
   git merge --no-ff --no-edit -m "stage: merge glasslike/qico#${pr%%:*} (${pr#*:})" "${pr#*:}"
 done
 git push -f qico-gl stage
@@ -105,6 +105,9 @@ The list of PR branches in `stage` now:
 | glasslike/qico#17 | `binlog-ftruncate-log` | `glasslike` |
 | glasslike/qico#18 | `rootdir-chdir-log` | `glasslike` |
 | glasslike/qico#19 | `fix-janus-rpos-time-t` | `qico-gl` |
+| glasslike/qico#20 | `fix-time-t-formats` | `qico-gl` |
+| glasslike/qico#21 | `fix-binkp-2gib-send` | `qico-gl` |
+| glasslike/qico#22 | `fix-rxopen-dot-names` | `qico-gl` |
 
 The branches of #16 to #18 were pushed to `glasslike/qico` before this fork
 existed; new PR branches are in this fork.

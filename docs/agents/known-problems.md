@@ -31,20 +31,22 @@ Still open in `dev`, to port (one PR each):
 - `cf23356` janus: keep the RPOS start time in a `time_t`:
   `glasslike/qico#19`. Without it `dev` does not build on OpenBSD and on
   i386 with a 64-bit `time_t`; with it both build (portable CI of `stage`).
-- `6a40c00`, `2a02db6`, `ddd6aee` printf formats (glasslike `6c3abe8` fixed
-  others): a `time_t` is still printed with `%ld`, `%lu`, `%lo` or `%lX` in
-  `emsi.c:566`, `freq.c:80`, `janus.c:780`, `ls_zsend.c:248`,
-  `outbound.c:978`, `outbound.c:980`, `qcc.c:766`, `session.c:1258` (CI
-  warnings where `time_t` is `long long`: OpenBSD, i386 with a 64-bit
-  `time_t`). In `janus.c:780` and `ls_zsend.c:248` the file time goes on
-  the wire, so it is wrong there, not only in the log.
-- `a2223c8` files of 2 GiB and more: glasslike `e76d56f` skips such a file
-  only when binkp receives it. `txopen()` still puts `st_size` into the
-  `int` `sendf.ftot`, and `rxopen()` puts the offered size into the `int`
-  `recvf.ftot` for Hydra, ZModem and Janus.
-- `fadd1e6` received file names "", "." or "..": `binkp_disk_name()`
-  refuses them for binkp, but `rxopen()` (Hydra, ZModem, Janus) checks only
-  an empty `name`, not an empty or dot base name.
+- `6a40c00`, `2a02db6`, `ddd6aee` printf formats: `glasslike/qico#20`
+  (glasslike `6c3abe8` fixed others): a `time_t` is still printed with
+  `%ld`, `%lu`, `%lo` or `%lX` in `emsi.c:566`, `freq.c:80`, `janus.c:780`,
+  `ls_zsend.c:248`, `outbound.c:978`, `outbound.c:980`, `qcc.c:766`,
+  `session.c:1258` (CI warnings where `time_t` is `long long`: OpenBSD,
+  i386 with a 64-bit `time_t`). In `janus.c:780` and `ls_zsend.c:248` the
+  file time goes on the wire, so it is wrong there, not only in the log.
+- `a2223c8` files of 2 GiB and more: `glasslike/qico#21` (binkp only; Hydra
+  and ZModem send such a file, only the log is wrong): glasslike `e76d56f`
+  skips such a file only when binkp receives it. `txopen()` still puts
+  `st_size` into the `int` `sendf.ftot`, and `rxopen()` puts the offered
+  size into the `int` `recvf.ftot` for Hydra, ZModem and Janus.
+- `fadd1e6` received file names "", "." or "..": `glasslike/qico#22`:
+  `binkp_disk_name()` refuses them for binkp, but `rxopen()` (Hydra,
+  ZModem, Janus) checks only an empty `name`, not an empty or dot base
+  name.
 
 Fixed in `dev` in its own way (no port):
 
