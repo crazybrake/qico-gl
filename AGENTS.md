@@ -1,0 +1,61 @@
+# qico: notes for agents
+
+`crazybrake/qico-gl` is a fork of `glasslike/qico`, the common qico branch
+since 2026-12-20, for Fidonet node `2:5030/87`. `CLAUDE.md` only includes
+this file. Branches:
+
+| Branch | What | Who changes it |
+|---|---|---|
+| `dev`, `master` | copies of `glasslike/qico` `dev` and `master` | only a sync ("Sync fork" or a push of the glasslike branch); no own commits |
+| `node` (default) | `dev` plus the commits of this fork: `debian/`, CI, `tests/lab`, the point container, these notes | rebased onto each new `dev`, then force-pushed |
+| `fix-*`, topic branches | one fix, from `dev` | PR from here to `glasslike/qico` `dev` |
+
+The old fork `crazybrake/qico` (of `askovpen/qico`) is kept for its
+history: tag `pre-glasslike-2026-12-24` is its master before 2026-12-24.
+
+Read only the topic file you need:
+
+| Topic | File | Read when |
+|---|---|---|
+| Build, CI, versions, releases | `docs/agents/build-release.md` | building packages, touching `debian/`, `configure.ac`, `.github/` |
+| Tests and the FTN lab | `docs/agents/testing.md` | changing protocol, outbound or session code; testing a fix |
+| Known problems | `docs/agents/known-problems.md` | starting on a bug; after fixing one (update it) |
+| Point container (Docker) | `docs/agents/point-container.md` | touching `Dockerfile`, `compose.yaml`, `docker/` |
+
+Source map (`src/`): `binkp.c` binkp; `emsi.c`, `hydra.c`, `janus.c`,
+`ls_z*.c` other protocols; `session.c`, `protfm.c` session and file
+handling; `outbound.c`, `queue.c` outbound and queue; `nodelist.c` nodelist
+index; `daemon.c` queue manager; `qipc*.c`, `clserv.c` control channel;
+`qctl.c`, `qcc.c` control tools; `config.c`, `qconf.c`, `flag*.c` config.
+
+## Rules
+
+- A code change: a branch from the current `dev` of this fork (the same as
+  `glasslike/dev`), never from `node`, or the PR takes the packaging with
+  it. Open the PR from this fork to `glasslike/qico` `dev`, only when the
+  owner says so. Never push to `glasslike/qico`, never merge there. One
+  problem per branch and PR; explain in the commit message what was broken,
+  how it showed, and how the fix was tested. Never open PRs against
+  `askovpen/qico`.
+- Do not stack PRs: GitHub does not retarget them. If a change needs an
+  open PR, wait until it is merged.
+- `node` holds only the commits of this fork (packaging, CI, lab, notes),
+  one topic per commit. Do not put code fixes on it: a fix that the node
+  needs before glasslike merges it goes into a lab package of `dev` plus
+  the open PR branches.
+- Sync: when `glasslike/dev` moves, update `dev` here, then
+  `git rebase dev node` and force-push `node` (the owner's OK). Check the
+  CI of `node` after each rebase.
+- Never commit secrets: `f87-passwd`, `state/`, real session or areafix
+  passwords, private keys. Check `git diff --cached` before each commit.
+- The live node `2:5030/87` (`nvm2.spb.ru`, in Docker) is production. Do
+  not call it, change anything on it, or run node tools there without an
+  explicit OK from the owner for that action. Point `2:5030/87.87` is the
+  owner's test point: it may be used for experiments.
+- Public texts (PRs, issues, comments, commit messages) say "in a lab" or
+  "in Docker" and never name local machines or LAN addresses.
+- Keep on-disk and on-wire formats compatible with 0.57.1xe on i386
+  (outbound, flags, `qstoutbound`, nodelist index is rebuilt and may
+  differ). Older peers must keep working.
+- Format Markdown with `rumdl` at line length 75 (see `.rumdl.toml`); do
+  not break inline code spans.
