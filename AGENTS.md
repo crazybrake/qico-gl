@@ -53,6 +53,12 @@ Where to look (functions, search with `git grep -n '^name('`):
   problem per branch and PR; explain in the commit message what was broken,
   how it showed, and how the fix was tested. Never open PRs against
   `askovpen/qico`.
+- Tests with each change: a code change comes with unit tests for the code
+  it changes (`tests/unit`, see `docs/agents/testing.md`), in the same
+  commit and PR. A test fails on the code before the fix and passes after
+  it; say so in the PR. When you touch code that has no tests, add tests
+  for it where you can: the coverage only grows. Run the unit tests and the
+  lab with AddressSanitizer and UndefinedBehaviorSanitizer too.
 - Do not stack PRs: GitHub does not retarget them. If a change needs an
   open PR, wait until it is merged.
 - `node` holds only the commits of this fork (packaging, CI, lab, notes),
