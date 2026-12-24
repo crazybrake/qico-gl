@@ -3,3 +3,4 @@
 # remove the line. One test per line: the name, then the issue.
 test_flagexp crazybrake/qico-gl#1
 test_tools crazybrake/qico-gl#3
+test_log crazybrake/qico-gl#2
