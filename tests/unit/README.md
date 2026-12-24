@@ -24,6 +24,16 @@ EXTRA_CFLAGS="$SAN" sh tests/unit/run.sh
 CI (`portable.yml`) runs the tests on each system after the build, and once
 more with the sanitizers on Linux.
 
+The job `coverage` shows what the tests cover: a table in the summary of
+the CI run, and the artifact `coverage` with an HTML report of each file
+(`index.html`). The same by hand, with `gcovr`:
+
+```sh
+make clean && make CFLAGS="-O0 -g --coverage" LDFLAGS="--coverage"
+EXTRA_CFLAGS="--coverage" sh tests/unit/run.sh
+gcovr -r . -f src/ --html-details coverage/index.html
+```
+
 ## Write a test
 
 - One file per area: `test_<area>.c`, with `#include "headers.h"` and
