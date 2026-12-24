@@ -28,6 +28,12 @@ on:
     tags: ['v[0-9]*']
   pull_request:
   workflow_dispatch:
+  # macOS arm64 runners are few for free accounts: a job for them often
+  # waits for hours or is cancelled. Its job runs once a day (on node,
+  # the default branch) and by hand (Run workflow, any branch), not on
+  # each push.
+  schedule:
+    - cron: '30 2 * * *'
 
 permissions:
   contents: read
@@ -67,8 +73,28 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel]
+        # arm64 (macos-latest): job macos-arm, by schedule or by hand
+        os: [macos-15-intel]
     runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qico-dist
+      - name: Build
+        run: |
+          tar xzf qico-*.tar.gz
+          cd qico-*/
+          ./configure
+          make CFLAGS="$WFLAGS"
+          file src/qico src/qctl src/qcc
+          { ./src/qico -h 2>&1 || true; } | head -2
+          tar xzf ../unit.tgz
+          sh tests/unit/run.sh
+
+  macos-arm:
+    needs: dist
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
     steps:
       - uses: actions/download-artifact@v8
         with:
