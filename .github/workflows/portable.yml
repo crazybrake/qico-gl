@@ -1,0 +1,187 @@
+name: portable
+
+# Builds the source tarball (make dist) on Linux, then builds qico, qctl
+# and qcc from that tarball on macOS, FreeBSD, NetBSD and OpenBSD. The
+# tarball has configure and the generated parsers, so these systems need
+# only a C compiler, make and curses. A tag vX.Y.Z also adds the tarball
+# to the release (see debian.yml).
+#
+# Every build uses WFLAGS: -Wall shows the warnings of each system in the
+# log, without -Werror, because the code comes from glasslike/qico dev
+# and a warning there must not stop the packaging of this branch (fix it
+# with a PR to glasslike/qico). Two gcc warnings stay off:
+# -Wformat-truncation (qico cuts paths and log lines with snprintf on
+# purpose) and -Wformat-zero-length (title("") and sline("") clear the
+# status line).
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  WFLAGS: -O2 -Wall -Wno-format-truncation -Wno-format-zero-length
+
+jobs:
+  dist:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            autoconf automake flex bison gawk libncurses-dev >/dev/null
+
+      - uses: actions/checkout@v7
+
+      - name: Tarball
+        run: |
+          autoreconf -fi
+          ./configure
+          make distcheck
+          ls -l qico-*.tar.gz
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qico-dist
+          path: qico-*.tar.gz
+
+  macos:
+    needs: dist
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qico-dist
+      - name: Build
+        run: |
+          tar xzf qico-*.tar.gz
+          cd qico-*/
+          ./configure
+          make CFLAGS="$WFLAGS"
+          file src/qico src/qctl src/qcc
+          { ./src/qico -h 2>&1 || true; } | head -2
+
+  linux:
+    needs: dist
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: amd64
+            runs-on: ubuntu-latest
+          - name: arm64
+            runs-on: ubuntu-24.04-arm
+          # i386 with the 64-bit time_t of Debian 13
+          - name: i386
+            runs-on: ubuntu-latest
+            image: i386/debian:trixie
+            cppflags: -D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64
+    name: linux (${{ matrix.name }})
+    runs-on: ${{ matrix.runs-on }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qico-dist
+      - name: Build
+        env:
+          IMAGE: ${{ matrix.image }}
+          CPPX: ${{ matrix.cppflags }}
+        run: |
+          cat > build.sh <<'SH'
+          set -e
+          if ! command -v gcc >/dev/null || ! [ -e /usr/include/ncurses.h ]; then
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends \
+              gcc make libncurses-dev file >/dev/null
+          fi
+          tar xzf qico-*.tar.gz
+          cd qico-*/
+          ./configure CPPFLAGS="$CPPX"
+          make CFLAGS="$WFLAGS"
+          file src/qico src/qctl src/qcc
+          SH
+          if [ -n "$IMAGE" ]; then
+            # the default seccomp profile of the runner's Docker blocks
+            # the 32-bit socket calls: no DNS in an i386 container
+            docker run --rm --security-opt seccomp=unconfined \
+              -v "$PWD:/w" -w /w -e WFLAGS -e CPPX \
+              "$IMAGE" sh build.sh
+          else
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends \
+              libncurses-dev >/dev/null
+            sh build.sh
+          fi
+
+  freebsd:
+    needs: dist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qico-dist
+      - uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          envs: WFLAGS
+          prepare: pkg install -y gmake
+          run: |
+            set -e
+            tar xzf qico-*.tar.gz
+            cd qico-*/
+            ./configure
+            gmake CFLAGS="$WFLAGS"
+            file src/qico src/qctl src/qcc
+            { ./src/qico -h 2>&1 || true; } | head -2
+
+  netbsd:
+    needs: dist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qico-dist
+      - uses: vmactions/netbsd-vm@v1
+        with:
+          usesh: true
+          envs: WFLAGS
+          prepare: /usr/sbin/pkg_add gmake
+          run: |
+            set -e
+            tar xzf qico-*.tar.gz
+            cd qico-*/
+            ./configure
+            gmake CFLAGS="$WFLAGS"
+            file src/qico src/qctl src/qcc
+            { ./src/qico -h 2>&1 || true; } | head -2
+
+  openbsd:
+    needs: dist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qico-dist
+      - uses: vmactions/openbsd-vm@v1
+        with:
+          usesh: true
+          envs: WFLAGS
+          prepare: pkg_add gmake
+          run: |
+            set -e
+            tar xzf qico-*.tar.gz
+            cd qico-*/
+            ./configure
+            gmake CFLAGS="$WFLAGS"
+            file src/qico src/qctl src/qcc
+            { ./src/qico -h 2>&1 || true; } | head -2
