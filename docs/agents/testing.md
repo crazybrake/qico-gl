@@ -12,9 +12,13 @@
   state in the test, do not change the code only for the test.
 - Run the unit tests on each system of `portable.yml` (`make check` is a CI
   step), and once more with the sanitizers (below).
-- `tests/unit` is new in this fork (not in `glasslike/qico` yet): propose
-  it to the maintainer as its own PR; until it is merged, a fix PR to
-  `glasslike` carries its test only if `tests/unit` is there.
+- `tests/unit/run.sh` builds and runs the tests (see
+  `tests/unit/README.md`); a test that fails on `dev` for an open issue
+  goes into `tests/unit/xfail`.
+- `tests/unit` is in this fork only (not in `glasslike/qico`): propose it
+  to the maintainer as its own PR (crazybrake/qico-gl#6). Until then, a fix
+  PR to `glasslike` names the test in the fork and its result before and
+  after the fix.
 
 ## Sanitizers
 
