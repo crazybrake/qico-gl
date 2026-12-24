@@ -22,3 +22,25 @@ itself for a modem (about 2 KB/s over TCP), so its files are smaller.
 
 Logs: `docker exec qico-lab-point tail /var/log/qico/qico.log`, the same
 for `qico-lab-node`.
+
+## Fault cases
+
+The scripts in `faults/` start the lab under their own compose project
+(stop the main one first: the container names are the same), set up one
+fault, run one session and print the logs. Each one belongs to a bug found
+by gcc `-Wextra`:
+
+- `faults/janus-full-disk.sh`: the point inbound is a 16 KiB tmpfs, the
+  node sends a 40000-byte file by Janus. Good: `write error on big.bin`,
+  the session fails, the node keeps the file. Bad (before
+  crazybrake/qico-gl#13): `rcvd: big.bin, 40000 bytes [ok]`, 16384 bytes on
+  disk, the file gone at the node.
+- `faults/zmodem-bad-zrinit.sh`: `faults/zproxy.py` (in a `python:3-alpine`
+  container) sits between the point and the node and changes one CRC digit
+  of the first `ZRINIT` in each direction. Good: both 100000-byte files
+  arrive with the same MD5. Bad (before crazybrake/qico-gl#14):
+  `0b sent, 0b received`, and both sides log the session as successful.
+- `faults/qcc-narrow.sh [widths]`: qcc in the node container with one queue
+  line, in a pty of 40 and 100 columns. Good: no CPU, the address `87.87`
+  shown. Bad (before crazybrake/qico-gl#15): at 40 columns qcc uses all of
+  a CPU and stops drawing.
