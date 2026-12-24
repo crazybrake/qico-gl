@@ -7,9 +7,11 @@ name: portable
 # to the release (see debian.yml).
 #
 # Every build uses WFLAGS: -Wall shows the warnings of each system in the
-# log, without -Werror, because the code comes from glasslike/qico dev
-# and a warning there must not stop the packaging of this branch (fix it
-# with a PR to glasslike/qico). Two gcc warnings stay off:
+# log. On node it is without -Werror, because the code comes from
+# glasslike/qico dev and a warning there must not stop the packaging of
+# this branch (fix it with a PR to glasslike/qico). On stage, which has
+# the open PRs and builds clean, WFLAGS has -Werror: a new warning stops
+# the build of the packages for the node. Two gcc warnings stay off:
 # -Wformat-truncation (qico cuts paths and log lines with snprintf on
 # purpose) and -Wformat-zero-length (title("") and sline("") clear the
 # status line).
@@ -31,7 +33,7 @@ permissions:
   contents: read
 
 env:
-  WFLAGS: -O2 -Wall -Wno-format-truncation -Wno-format-zero-length
+  WFLAGS: -O2 -Wall ${{ github.ref == 'refs/heads/stage' && '-Werror ' || '' }}-Wno-format-truncation -Wno-format-zero-length
 
 jobs:
   dist:
