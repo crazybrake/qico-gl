@@ -6,8 +6,8 @@ name: portable
 # only a C compiler, make and curses. A tag vX.Y.Z also adds the tarball
 # to the release (see debian.yml).
 #
-# Every build uses WFLAGS: -Wall shows the warnings of each system in the
-# log. On node it is without -Werror, because the code comes from
+# Every build uses WFLAGS: -Wall -Wextra shows the warnings of each system
+# in the log (-Wextra found real bugs: crazybrake/qico-gl#13, #14, #15). On node it is without -Werror, because the code comes from
 # glasslike/qico dev and a warning there must not stop the packaging of
 # this branch (fix it with a PR to glasslike/qico). On stage, which has
 # the open PRs and builds clean, WFLAGS has -Werror: a new warning stops
@@ -33,7 +33,7 @@ permissions:
   contents: read
 
 env:
-  WFLAGS: -O2 -Wall ${{ github.ref == 'refs/heads/stage' && '-Werror ' || '' }}-Wno-format-truncation -Wno-format-zero-length
+  WFLAGS: -O2 -Wall -Wextra ${{ github.ref == 'refs/heads/stage' && '-Werror ' || '' }}-Wno-format-truncation -Wno-format-zero-length
 
 jobs:
   dist:
