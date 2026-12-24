@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+qico_log_dir=${QICO_LOG_DIR:-/var/log/qico}
+master_log=${QICO_MASTER_LOG:-${qico_log_dir}/master.log}
+session_log=${QICO_SESSION_LOG:-${qico_log_dir}/qico.log}
+
+exec tail -n 0 -F "$master_log" "$session_log"

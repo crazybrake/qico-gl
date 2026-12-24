@@ -1,0 +1,12 @@
+.git
+build-stamp-*
+debian/.debhelper
+debian/build
+debian/tmp
+debian/files
+debian/qico
+debian/qico-common
+debian/qico-qcc
+debian/*.debhelper.log
+debian/*.substvars
+state

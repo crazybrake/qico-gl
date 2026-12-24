@@ -1,0 +1,39 @@
+# qico lab: a node 2:5030/87 and a point 2:5030/87.87 built from this
+# source tree, on an internal network with a test password. run.sh drives
+# binkp and EMSI sessions with files both ways. Works on amd64 and arm64.
+#   docker compose up -d --build && ./run.sh
+name: qico-lab
+
+networks:
+  lab:
+    internal: true
+
+x-qico: &qico
+  build:
+    context: ../..
+  image: qico:lab
+  networks: [lab]
+  environment:
+    QICO_PASSWORD_SOURCE: /run/secrets/lab-passwd
+  stop_grace_period: 5s
+
+services:
+  node:
+    <<: *qico
+    container_name: qico-lab-node
+    hostname: node
+    volumes:
+      - ./node.conf:/etc/qico/qico.conf:ro
+      - ./node.passwd:/run/secrets/lab-passwd:ro
+      - ./lab-proto.conf:/etc/qico/lab-proto.conf:ro
+      - ./emsi-run:/etc/service/emsi/run:ro
+
+  point:
+    <<: *qico
+    container_name: qico-lab-point
+    hostname: point
+    volumes:
+      - ./point.conf:/etc/qico/qico.conf:ro
+      - ./point.passwd:/run/secrets/lab-passwd:ro
+      - ./lab-proto.conf:/etc/qico/lab-proto.conf:ro
+    depends_on: [node]
