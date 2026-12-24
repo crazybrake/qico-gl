@@ -28,6 +28,22 @@ handling; `outbound.c`, `queue.c` outbound and queue; `nodelist.c` nodelist
 index; `daemon.c` queue manager; `qipc*.c`, `clserv.c` control channel;
 `qctl.c`, `qcc.c` control tools; `config.c`, `qconf.c`, `flag*.c` config.
 
+Where to look (functions, search with `git grep -n '^name('`):
+
+| Function | File | What |
+|---|---|---|
+| `session()`, `makeflist()`, `addflist()` | `session.c` | session start, the list of files to send (outbound, size checks) |
+| `txopen()`, `txclose()`, `rxopen()`, `rxclose()` | `protfm.c` | open and close a file to send or receive, for all protocols; skip rules, inbound names |
+| `outbound_setstatus()`, `outbound_getstatus()`, `outbound_put_bpstatus()` | `outbound.c` | the status file of a link in `qstoutbound` (hold, undialable, binkp resume) |
+| `binkpsession()`, `M_file()`, `M_get()`, `M_gotskip()`, `binkp_disk_name()` | `binkp.c` | binkp session, the file commands, the name of a received file |
+| `emsi_makedat()`, `emsi_parsedat()` | `emsi.c` | EMSI_DAT out and in |
+| `hydra()` | `session.c` (the glue), `hydra.c` | Hydra |
+| `zmodem_receive()`, `ls_zsendfinfo()` | `ls_zglue.c`, `ls_zsend.c` | ZModem |
+| `janus()`, `getfname()` | `janus.c` | Janus |
+| `freq_ifextrp()` | `freq.c` | file requests through the external processor (`extrp`) |
+| `xrecv()` | `clserv.c` | the control channel to qctl and qcc |
+| `readconfig()` | `config.c` | the config file |
+
 ## Rules
 
 - A code change: a branch from the current `dev` of this fork (the same as
