@@ -1,0 +1,2 @@
+debian/build/qico/src/qico usr/sbin
+debian/build/qico/src/qctl usr/bin

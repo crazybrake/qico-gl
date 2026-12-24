@@ -1,0 +1,89 @@
+name: debian
+
+# Builds qico-common, qico and qico-qcc for Debian 13 (trixie) amd64 on
+# every push and pull request. Version: debian/ci-version (see
+# docs/agents/build-release.md). A tag vX.Y.Z also publishes a release.
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends \
+            git ca-certificates build-essential devscripts equivs \
+            fakeroot autoconf automake libtool >/dev/null
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Version
+        id: ver
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          v=$(./debian/ci-version)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Debian version: $v"
+
+      - name: Build dependencies
+        run: |
+          mk-build-deps -i -r -t 'apt-get -y -qq --no-install-recommends' \
+            debian/control >/dev/null
+
+      - name: Build
+        env:
+          DEBEMAIL: ci@users.noreply.github.com
+          DEBFULLNAME: qico CI
+          DEB_BUILD_OPTIONS: noddebs
+        run: |
+          autoreconf -fi
+          dch -b -v "${{ steps.ver.outputs.version }}" -D trixie \
+            "CI build of $(git rev-parse --short=7 HEAD)."
+          dpkg-buildpackage -us -uc -b
+          mkdir -p out
+          mv ../*.deb out/
+          ls -l out
+          for d in out/*.deb; do dpkg-deb -I "$d" | grep -E '^ (Package|Version|Depends):'; done
+
+      - name: Install test
+        run: |
+          apt-get install -y -qq ./out/qico-common_*.deb ./out/qico-qcc_*.deb >/dev/null
+          { qico -h 2>&1 || true; } | head -2
+          dpkg -L qico-qcc | grep -E 'bin/(qico|qcc|qctl)$'
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qico-debs-${{ steps.ver.outputs.version }}
+          path: out/*.deb
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: deb
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/*.deb \
+            --repo "$GITHUB_REPOSITORY" --title "qico $GITHUB_REF_NAME" \
+            --notes "Debian 13 (trixie) amd64 packages."
