@@ -24,26 +24,42 @@ patch. glasslike fixed some of the same problems in its own way. Check each
 one in the code of `dev`; if the problem is still there, port the fix as a
 separate PR to `glasslike/qico`, then strike it here.
 
-- `fa0643c` binkp: start the next multi-batch at once (qico<->qico hang)
-- `3c36233` clserv: `xrecv` moved the message over its length prefix with
-  `memcpy`
-- `2b111c8` session: count totals from the session start, not the last file
-  ("4095M received")
-- `1696185` emsi: read the EMSI_DAT length and CRC into an unsigned int
-- `48e8cba` hydra: scan and print the 32-bit fields through unsigned long
-- `7a967b8` binkp: end the decoded file name after `\xHH` escapes
-- `fadd1e6` rxopen: skip received files named "", "." or ".."
-- `bd9d6dd` qctl, qcc: keep the `getopt()` result in an int (arm64)
-- `cf23356` janus: keep the RPOS start time in a `time_t`: confirmed,
-  `janus.c:206` does not build on OpenBSD and on i386 with a 64-bit
-  `time_t` (portable CI, 2026-12-24)
-- `c7d8f2c` binkp: parse the M_GET and M_GOT/M_SKIP file time into a
-  `time_t`
-- `a2223c8` refuse files of 2 GiB and more (glasslike: `e76d56f`, compare)
-- `97ebe83`, `2649f64` build with C23 compilers, on macOS and the BSDs
-- `6a40c00`, `2a02db6`, `ddd6aee` printf formats checked with `QPRINTF`
-  (glasslike: `6c3abe8`, compare)
-- `0e6ab71` qcc: exit at EOF of stdin: `glasslike/qico#16`, open
+Checked against `dev` `d81a236` on 2026-12-24:
+
+Still open in `dev`, to port (one PR each):
+
+- `cf23356` janus: keep the RPOS start time in a `time_t`:
+  `glasslike/qico#19`. Without it `dev` does not build on OpenBSD and on
+  i386 with a 64-bit `time_t`; with it both build (portable CI of `stage`).
+- `6a40c00`, `2a02db6`, `ddd6aee` printf formats (glasslike `6c3abe8` fixed
+  others): a `time_t` is still printed with `%ld`, `%lu`, `%lo` or `%lX` in
+  `emsi.c:566`, `freq.c:80`, `janus.c:780`, `ls_zsend.c:248`,
+  `outbound.c:978`, `outbound.c:980`, `qcc.c:766`, `session.c:1258` (CI
+  warnings where `time_t` is `long long`: OpenBSD, i386 with a 64-bit
+  `time_t`). In `janus.c:780` and `ls_zsend.c:248` the file time goes on
+  the wire, so it is wrong there, not only in the log.
+- `a2223c8` files of 2 GiB and more: glasslike `e76d56f` skips such a file
+  only when binkp receives it. `txopen()` still puts `st_size` into the
+  `int` `sendf.ftot`, and `rxopen()` puts the offered size into the `int`
+  `recvf.ftot` for Hydra, ZModem and Janus.
+- `fadd1e6` received file names "", "." or "..": `binkp_disk_name()`
+  refuses them for binkp, but `rxopen()` (Hydra, ZModem, Janus) checks only
+  an empty `name`, not an empty or dot base name.
+
+Fixed in `dev` in its own way (no port):
+
+- `fa0643c` binkp multi-batch: `continue` after the reset of `mib`
+  (`binkp.c`, with the same comment).
+- `3c36233` clserv `xrecv`: `memmove()`.
+- `2b111c8` session totals: no `toff - soff` any more.
+- `1696185` emsi: `EMSI_DAT` length and CRC read into `unsigned`.
+- `48e8cba` hydra: 32-bit fields through `unsigned long`.
+- `7a967b8` binkp `\xHH` names: `binkp_disk_name()`.
+- `bd9d6dd` qctl, qcc: `getopt()` result in an `int`.
+- `c7d8f2c` binkp file time: parsed with `BINKP_TIME_MAX`.
+- `97ebe83`, `2649f64` C23 builds: the portable CI of `stage` builds on all
+  systems (macOS: see the run).
+- `0e6ab71` qcc at EOF of stdin: `glasslike/qico#16`, open.
 
 ## Fixed (in the old master, in glasslike dev unless listed above)
 
