@@ -40,9 +40,9 @@ index; `daemon.c` queue manager; `qipc*.c`, `clserv.c` control channel;
 - Do not stack PRs: GitHub does not retarget them. If a change needs an
   open PR, wait until it is merged.
 - `node` holds only the commits of this fork (packaging, CI, lab, notes),
-  one topic per commit. Do not put code fixes on it: a fix that the node
-  needs before glasslike merges it goes into a lab package of `dev` plus
-  the open PR branches.
+  one topic per commit. Do not put code fixes on it. The node runs `stage`:
+  `node` plus the open PR branches, rebuilt each time
+  (`docs/agents/build-release.md`).
 - Sync: when `glasslike/dev` moves, update `dev` here, then
   `git rebase dev node` and force-push `node` (the owner's OK). Check the
   CI of `node` after each rebase.
