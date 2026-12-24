@@ -91,7 +91,7 @@ Rules:
 ```sh
 git fetch glasslike && git fetch qico-gl
 git switch -C stage qico-gl/node
-for pr in 16:glasslike/qcc-stdin-eof-dev 20:qico-gl/fix-time-t-formats; do
+for pr in 18:glasslike/rootdir-chdir-log 20:qico-gl/fix-time-t-formats; do
   git merge --no-ff --no-edit -m "stage: merge glasslike/qico#${pr%%:*} (${pr#*:})" "${pr#*:}"
 done
 git push -f qico-gl stage
@@ -104,8 +104,6 @@ The list of PR branches in `stage` now:
 
 | PR | Branch | Repository |
 |---|---|---|
-| glasslike/qico#16 | `qcc-stdin-eof-dev` | `glasslike` |
-| glasslike/qico#17 | `binlog-ftruncate-log` | `glasslike` |
 | glasslike/qico#18 | `rootdir-chdir-log` | `glasslike` |
 | glasslike/qico#19 | `fix-janus-rpos-time-t` | `qico-gl` |
 | glasslike/qico#20 | `fix-time-t-formats` | `qico-gl` |
@@ -119,5 +117,6 @@ The list of PR branches in `stage` now:
 | glasslike/qico#28 | `fix-qcchist-localtime` | `qico-gl` |
 | glasslike/qico#29 | `build-wall-cleanup` | `qico-gl` |
 
-The branches of #16 to #18 were pushed to `glasslike/qico` before this fork
-existed; new PR branches are in this fork.
+The branch of #18 was pushed to `glasslike/qico` before this fork existed;
+new PR branches are in this fork. Merged and out of `stage`: #16, #17
+(2026-12-24).

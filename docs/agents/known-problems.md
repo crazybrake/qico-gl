@@ -64,7 +64,7 @@ Fixed in `dev` in its own way (no port):
 - `c7d8f2c` binkp file time: parsed with `BINKP_TIME_MAX`.
 - `97ebe83`, `2649f64` C23 builds: the portable CI of `stage` builds on all
   systems (macOS: see the run).
-- `0e6ab71` qcc at EOF of stdin: `glasslike/qico#16`, open.
+- `0e6ab71` qcc at EOF of stdin: `glasslike/qico#16`, merged (`b6bdf0b`).
 
 ## Fixed (in the old master, in glasslike dev unless listed above)
 
