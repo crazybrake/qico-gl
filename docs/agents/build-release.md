@@ -129,6 +129,7 @@ The list of PR branches in `stage` now:
 | glasslike/qico#31 | `fix-zmodem-init-badcrc` | `qico-gl` |
 | glasslike/qico#32 | `fix-qcc-narrow-queue` | `qico-gl` |
 | glasslike/qico#33 | `build-wextra` | `qico-gl` |
+| glasslike/qico#34 | `fix-ip-hangup` | `qico-gl` |
 
 The branch of #18 was pushed to `glasslike/qico` before this fork existed;
 new PR branches are in this fork. Merged and out of `stage`: #16, #17

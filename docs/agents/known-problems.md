@@ -19,8 +19,8 @@ the old list and pointers.
 ## Open
 
 - The open issues: `gh issue list -R crazybrake/qico-gl`. Among them: 2 GiB
-  files in Hydra and ZModem (#5, `known-limit`), qcc hangup of an IP
-  session (#4).
+  files in Hydra and ZModem (#5, `known-limit`), the endless write wait of
+  `tty_bufblock()` (#17).
 - ZModem ZCRC answer: `glasslike/qico#23`. qico does not ask for ZCRC
   itself, so `tests/lab` does not see it; `tests/unit/test_crc.c` checks
   the CRC.
