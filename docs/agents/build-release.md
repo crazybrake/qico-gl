@@ -14,14 +14,17 @@ creates a GitHub release with the `.deb` files.
 
 Portable builds: `.github/workflows/portable.yml` makes the source tarball
 on Linux (`autoreconf -fi`, `./configure`, `make distcheck`) and builds
-qico, qctl and qcc from that tarball on macOS (arm64 and x86_64), FreeBSD,
-NetBSD and OpenBSD, and on Linux amd64, arm64 and i386 (64-bit `time_t`),
-on each push and PR. On `node` it compiles with `-Wall` but without
-`-Werror`: the code is `glasslike/dev`, so a warning is shown in the log
-and fixed by a PR to `glasslike/qico`, not here. On `stage` (the open PRs,
-which make the build clean) it adds `-Werror`, so a new warning stops the
-packages for the node. When the PRs that clean the build (#24 to #29) are
-in `dev`, use `-Werror` on all branches.
+qico, qctl and qcc from that tarball on macOS x86_64, FreeBSD, NetBSD and
+OpenBSD, and on Linux amd64, arm64 and i386 (64-bit `time_t`), on each push
+and PR. macOS arm64 (`macos-latest`, job `macos-arm`) runs once a day on
+`node` and by hand (Run workflow, on any branch): its runners are few, and
+on each push the job waited for hours. Before a release or a new node
+image, run it by hand on `stage`. On `node` it compiles with `-Wall` but
+without `-Werror`: the code is `glasslike/dev`, so a warning is shown in
+the log and fixed by a PR to `glasslike/qico`, not here. On `stage` (the
+open PRs, which make the build clean) it adds `-Werror`, so a new warning
+stops the packages for the node. When the PRs that clean the build (#24
+to #29) are in `dev`, use `-Werror` on all branches.
 
 The workflows of glasslike (`compile-check.yml`, `debian-12.yml`,
 `debian-13.yml`, `netbsd.yml`, scripts in `.github/scripts/`) run only by
