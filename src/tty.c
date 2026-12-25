@@ -283,8 +283,8 @@ int tty_status = TTY_SUCCESS;
  *    rd - true if stdin is ready
  *    wd - true if stdout is ready
  *
- * A wait for input also watches the control socket (ssock): a command of
- * qcc (hangup, skip, chat) is taken by getevt() when it comes, not after
+ * The wait also watches the control socket (ssock): a command of qcc
+ * (hangup, skip, chat) is taken by getevt() when it comes, not after
  * the next data of the link or the timeout. The result is then positive
  * with rd and wd false: look at tty_gothup and wait again.
  */
@@ -300,16 +300,16 @@ int tty_select(boolean *rd, boolean *wd, struct timeval *tval)
 	if ( rd && *rd ) {
 		FD_SET( tty_fd, &rfd );
 		*rd = FALSE;
-		/* xsend_cb is NULL when there is no queue manager */
-		if ( xsend_cb && ssock >= 0 && ssock != tty_fd ) {
-			ctl = ssock;
-			FD_SET( ctl, &rfd );
-			maxfd = MAX( maxfd, ctl );
-		}
 	}
 	if ( wd && *wd ) {
 		FD_SET( tty_fd, &wfd );
 		*wd = FALSE;
+	}
+	/* xsend_cb is NULL when there is no queue manager */
+	if ( xsend_cb && ssock >= 0 && ssock != tty_fd ) {
+		ctl = ssock;
+		FD_SET( ctl, &rfd );
+		maxfd = MAX( maxfd, ctl );
 	}
     
 	tty_error = 0;
@@ -688,27 +688,55 @@ int tty_local(TIO *tio, int local)
 }
 
 
+/*
+ * The remote takes no data for so many seconds: it is dead. The same time
+ * as H_BRAINDEAD of Hydra.
+ */
+#define TX_STALL 120
+
+static time_t tty_tx_stall = 0;	/* since when nothing goes out, 0 - it goes */
+
+
 void tty_bufclear(void)
 {
 	tty_tx_ptr = 0;
 	tty_tx_free = TX_BUF_SIZE;
+	tty_tx_stall = 0;
 }
 
 
+/*
+ * Send the buffer, wait up to tsec seconds for it.
+ *
+ * Return values: < 0 on an error or a hangup. On a timeout the result is 0
+ * and the rest stays in the buffer. When nothing goes out for TX_STALL
+ * seconds, in one or in many calls, the line is taken as lost.
+ */
 int tty_bufflush(int tsec)
-{	
+{
 	int		rc = OK, restsize = TX_BUF_SIZE - tty_tx_free - tty_tx_ptr;
 	boolean		wd;
 	struct timeval	tv;
-	time_t		tm;
-    
+	time_t		tm, rest;
+
 	tm = timer_set( tsec );
 	while( TX_BUF_SIZE != tty_tx_free ) {
+		if ( tty_gothup ) {
+			tty_status = TTY_HANGUP;
+			return ERROR;
+		}
+
 		wd = true;
-		tv.tv_sec = timer_rest( tm );
+		/* read the clock once: select() refuses a negative time */
+		rest = timer_rest( tm );
+		tv.tv_sec = MAX( 0, rest );
 		tv.tv_usec = 0;
 
-		if (( rc = tty_select( NULL, &wd, &tv )) > 0 && wd ) {
+		if ( !tty_tx_stall )
+			tty_tx_stall = time( NULL );
+
+		rc = tty_select( NULL, &wd, &tv );
+		if ( rc > 0 && wd ) {
 			rc = tty_write( tty_tx_buf + tty_tx_ptr, restsize );
 
 			if ( rc == restsize ) {
@@ -716,22 +744,38 @@ int tty_bufflush(int tsec)
 			} else if ( rc > 0 ) {
 				tty_tx_ptr += rc;
 				restsize -= rc;
+				tty_tx_stall = 0;
 			} else if ( rc < 0 && tty_status != TTY_TIMEOUT )
 				return ERROR;
-		} else
-			return rc;
 
-		if ( timer_expired( tm ))
-			return ERROR;
+			if ( TX_BUF_SIZE != tty_tx_free && timer_expired( tm ))
+				return ERROR;
+		} else if ( !tty_gothup ) {
+			if ( tty_tx_stall && time( NULL ) - tty_tx_stall >= TX_STALL ) {
+				write_log( "remote takes no data for %d seconds", TX_STALL );
+				tty_gothup = HUP_LINE;
+			} else if ( rc <= 0 )
+				return rc;
+			else if ( timer_expired( tm )) {
+				/* a command of qcc came at the end of the time */
+				tty_status = TTY_TIMEOUT;
+				return OK;
+			}
+		}
 	}
 	return rc;
 }
 
 
+/*
+ * Put data into the buffer, send the buffer when it is full.
+ *
+ * Return values: OK, or ERROR when the line is lost or hung up; the rest
+ * of the data is dropped then.
+ */
 int tty_bufblock(const void *data, size_t nbytes)
 {
-	int rc = OK, txptr = TX_BUF_SIZE - tty_tx_free;
-	char *nptr = (char *)data;
+	const char *nptr = (const char *) data;
 
 	DEBUG(('T',8,"tty_bufblock: tty_tx_ptr=%d, tty_tx_free=%d, need2buf=%d",
 		tty_tx_ptr,tty_tx_free,nbytes));
@@ -739,24 +783,24 @@ int tty_bufblock(const void *data, size_t nbytes)
 	tty_status = TTY_SUCCESS;
 
 	while ( nbytes ) {
-		if ( nbytes > (size_t) tty_tx_free ) {
-			do {
-				tty_bufflush( 5 );
-				if ( tty_status == TTY_SUCCESS ) {
-					size_t n = MIN( (size_t) tty_tx_free, nbytes);
-					memcpy( tty_tx_buf, nptr, n );
-					tty_tx_free -= n;
-					nbytes -= n;
-					nptr += n;
-				}
-			} while ( tty_status != TTY_SUCCESS );
-		} else {
-			memcpy( (void *) (tty_tx_buf + txptr), nptr, nbytes );
-			tty_tx_free -= nbytes;
-			nbytes = 0;
+		size_t n;
+
+		if ( nbytes > (size_t) tty_tx_free && tty_tx_free != TX_BUF_SIZE ) {
+			tty_bufflush( 5 );
+			/* a part may be sent: the rest must not be overwritten */
+			if ( tty_tx_free != TX_BUF_SIZE ) {
+				if ( tty_status == TTY_HANGUP || tty_status == TTY_ERROR )
+					return ERROR;
+				continue;
+			}
 		}
+		n = MIN( (size_t) tty_tx_free, nbytes );
+		memcpy( tty_tx_buf + ( TX_BUF_SIZE - tty_tx_free ), nptr, n );
+		tty_tx_free -= n;
+		nbytes -= n;
+		nptr += n;
 	}
-	return rc;
+	return OK;
 }
 
 
