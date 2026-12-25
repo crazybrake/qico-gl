@@ -7,6 +7,7 @@
  */
 #include "headers.h"
 #include <sys/socket.h>
+#include <sys/uio.h>
 #include <sys/wait.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
@@ -32,6 +33,21 @@ time_t time(time_t *t)
 	if ( t )
 		*t = tv.tv_sec;
 	return tv.tv_sec;
+}
+
+static size_t part = 0;		/* write() takes so many bytes, then 6 s pass */
+
+ssize_t write(int fd, const void *buf, size_t n)
+{
+	struct iovec v;
+	ssize_t rc;
+
+	v.iov_base = (void *) buf;
+	v.iov_len = ( part && n > part ) ? part : n;
+	rc = writev( fd, &v, 1 );
+	if ( part && rc > 0 )
+		skew += 6;
+	return rc;
 }
 
 static unsigned char pat(size_t i)
@@ -162,7 +178,16 @@ static int c_flush_timeout(void)
 	return tty_bufflush( 1 ) == 0 && tty_status == TTY_TIMEOUT && !tty_gothup;
 }
 
-/* the remote reads slowly, each flush ends by its timeout: no byte is lost */
+/* the time of the flush ends exactly now: a timeout, not an error */
+static int c_clock(void)
+{
+	while( write( tty_fd, "0123456789", 10 ) > 0 );
+	tty_bufc( 'x' );
+	step = 1;
+	return tty_bufflush( 1 ) == 0 && tty_status == TTY_TIMEOUT && !tty_gothup;
+}
+
+/* each flush sends a part and its time is over: no byte is lost */
 static int c_order(void)
 {
 	unsigned char buf[1000];
@@ -176,25 +201,24 @@ static int c_order(void)
 		ssize_t k;
 
 		close( sv[0] );
-		while( got < TOTAL && ( k = read( sv[1], buf, 700 )) > 0 ) {
+		while( got < TOTAL && ( k = read( sv[1], buf, sizeof( buf ))) > 0 )
 			for( i = 0; i < (size_t) k; i++, got++ )
 				if ( buf[i] != pat( got ))
 					_exit( 1 );
-			usleep( 500 );
-		}
 		_exit( got == TOTAL ? 0 : 2 );
 	}
-	step = 1;
+	close( sv[1] );
+	part = 700;
 	for( i = 0; i < TOTAL; i += sizeof( buf )) {
 		for( n = 0; n < sizeof( buf ); n++ )
 			buf[n] = pat( i + n );
 		if ( tty_bufblock( buf, sizeof( buf )) != OK )
 			return 0;
 	}
-	for( i = 0; i < 100000 && tty_bufflush( 5 ) != 0 && !tty_gothup; i++ );
-	tty_bufflush( 5 );
+	part = 0;
+	if ( tty_bufflush( 5 ) < 0 )
+		return 0;
 	close( sv[0] );
-	close( sv[1] );
 	return waitpid( pid, &st, 0 ) == pid && WIFEXITED( st ) && !WEXITSTATUS( st );
 }
 
@@ -243,6 +267,7 @@ int main(void)
 {
 	CHECK_INT( run( c_order, 20 ), 1 );
 	CHECK_INT( run( c_flush_timeout, 4 ), 1 );
+	CHECK_INT( run( c_clock, 4 ), 1 );
 	CHECK_INT( run( c_hangup, 4 ), 1 );
 	CHECK_INT( run( c_hangup_chars, 4 ), 1 );
 	CHECK_INT( run( c_skip_hangup, 4 ), 1 );
