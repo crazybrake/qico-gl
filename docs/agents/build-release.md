@@ -19,12 +19,18 @@ OpenBSD, and on Linux amd64, arm64 and i386 (64-bit `time_t`), on each push
 and PR. macOS arm64 (`macos-latest`, job `macos-arm`) runs once a day on
 `node` and by hand (Run workflow, on any branch): its runners are few, and
 on each push the job waited for hours. Before a release or a new node
-image, run it by hand on `stage`. On `node` it compiles with `-Wall` but
-without `-Werror`: the code is `glasslike/dev`, so a warning is shown in
-the log and fixed by a PR to `glasslike/qico`, not here. On `stage` (the
-open PRs, which make the build clean) it adds `-Werror`, so a new warning
-stops the packages for the node. When the PRs that clean the build (#24
-to #29) are in `dev`, use `-Werror` on all branches.
+image, run it by hand on `stage`. On `node` it compiles with
+`-Wall -Wextra` but without `-Werror`: the code is `glasslike/dev`, so a
+warning is shown in the log and fixed by a PR to `glasslike/qico`, not
+here. On `stage` (the open PRs, which make the build clean) it adds
+`-Werror`, so a new warning stops the packages for the node. When the PRs
+that clean the build (#24 to #33) are in `dev`, use `-Werror` on all
+branches.
+
+Expected red on `node` until the PRs are in `dev`: Linux i386 and OpenBSD
+(`janus.c:206`, glasslike/qico#19) and `sanitize` (LeakSanitizer stops
+`test_log` in the known bug of `log_init()`, glasslike/qico#26: the `xfail`
+count cannot match). `stage` is green on all of them.
 
 The workflows of glasslike (`compile-check.yml`, `debian-12.yml`,
 `debian-13.yml`, `netbsd.yml`, scripts in `.github/scripts/`) run only by
@@ -119,6 +125,10 @@ The list of PR branches in `stage` now:
 | glasslike/qico#27 | `fix-log-va-start` | `qico-gl` |
 | glasslike/qico#28 | `fix-qcchist-localtime` | `qico-gl` |
 | glasslike/qico#29 | `build-wall-cleanup` | `qico-gl` |
+| glasslike/qico#30 | `fix-janus-fwrite-check` | `qico-gl` |
+| glasslike/qico#31 | `fix-zmodem-init-badcrc` | `qico-gl` |
+| glasslike/qico#32 | `fix-qcc-narrow-queue` | `qico-gl` |
+| glasslike/qico#33 | `build-wextra` | `qico-gl` |
 
 The branch of #18 was pushed to `glasslike/qico` before this fork existed;
 new PR branches are in this fork. Merged and out of `stage`: #16, #17
