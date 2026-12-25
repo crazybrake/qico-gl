@@ -7,3 +7,4 @@ test_flagexp 2 crazybrake/qico-gl#1
 test_tools 3 crazybrake/qico-gl#3
 test_log 3 crazybrake/qico-gl#2
 test_ttyevt 6 crazybrake/qico-gl#4
+test_ttytx 7 crazybrake/qico-gl#17
