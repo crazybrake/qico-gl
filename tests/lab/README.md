@@ -27,8 +27,8 @@ for `qico-lab-node`.
 
 The scripts in `faults/` start the lab under their own compose project
 (stop the main one first: the container names are the same), set up one
-fault, run one session and print the logs. Each one belongs to a bug found
-by gcc `-Wextra`:
+fault, run one session and print the logs. The first three belong to bugs
+found by gcc `-Wextra`:
 
 - `faults/janus-full-disk.sh`: the point inbound is a 16 KiB tmpfs, the
   node sends a 40000-byte file by Janus. Good: `write error on big.bin`,
@@ -44,3 +44,9 @@ by gcc `-Wextra`:
   line, in a pty of 40 and 100 columns. Good: no CPU, the address `87.87`
   shown. Bad (before crazybrake/qico-gl#15): at 40 columns qcc uses all of
   a CPU and stops drawing.
+- `faults/hangup.sh [modes] ["recv send"]`: the qico of the node is stopped
+  with SIGSTOP in the middle of a 1900 MB file, then `h` in a real qcc on
+  the point. Good: the session ends at once (Janus and Hydra in 1 to 2 s).
+  Bad (before crazybrake/qico-gl#4): still alive 20 s after the key. The
+  ZModem send stays alive also with that fix (crazybrake/qico-gl#17), the
+  Hydra send ends after about 12 s.
