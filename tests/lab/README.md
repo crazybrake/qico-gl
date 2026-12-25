@@ -47,6 +47,6 @@ found by gcc `-Wextra`:
 - `faults/hangup.sh [modes] ["recv send"]`: the qico of the node is stopped
   with SIGSTOP in the middle of a 1900 MB file, then `h` in a real qcc on
   the point. Good: the session ends at once (Janus and Hydra in 1 to 2 s).
-  Bad (before crazybrake/qico-gl#4): still alive 20 s after the key. The
-  ZModem send stays alive also with that fix (crazybrake/qico-gl#17), the
-  Hydra send ends after about 12 s.
+  Bad (before crazybrake/qico-gl#4): still alive 20 s after the key. With
+  that fix but without the one of crazybrake/qico-gl#17 the ZModem send
+  stays alive, and the Hydra send ends after about 12 s.
