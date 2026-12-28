@@ -125,7 +125,7 @@ The list of PR branches in `stage` now:
 | glasslike/qico#32 | `fix-qcc-narrow-queue` | `qico-gl` |
 | glasslike/qico#33 | `build-wextra` | `qico-gl` |
 | glasslike/qico#34 | `fix-ip-hangup` | `qico-gl` |
-| crazybrake/qico-gl#17, on top of #34 | `fix-write-wait` | `qico-gl` |
+| glasslike/qico#35, on top of #34 | `fix-write-wait` | `qico-gl` |
 
 Merged and out of `stage`: #16, #17 (2026-12-24), #18 to #23 (synced
 2026-12-28, `dev` `fee11b2`).
