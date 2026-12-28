@@ -21,9 +21,6 @@ the old list and pointers.
 - The open issues: `gh issue list -R crazybrake/qico-gl`. Among them: 2 GiB
   files in Hydra and ZModem (#5, `known-limit`), the endless write wait of
   `tty_bufblock()` (#17, fixed in `stage`).
-- ZModem ZCRC answer: `glasslike/qico#23`. qico does not ask for ZCRC
-  itself, so `tests/lab` does not see it; `tests/unit/test_crc.c` checks
-  the CRC.
 
 ## Fixes of the old master to check in glasslike dev
 
@@ -35,27 +32,20 @@ separate PR to `glasslike/qico`, then strike it here.
 
 Checked against `dev` `d81a236` on 2026-12-24:
 
-Still open in `dev`, to port (one PR each):
+Ported, all merged in `dev` `fee11b2` (synced 2026-12-28):
 
 - `cf23356` janus: keep the RPOS start time in a `time_t`:
-  `glasslike/qico#19`. Without it `dev` does not build on OpenBSD and on
-  i386 with a 64-bit `time_t`; with it both build (portable CI of `stage`).
+  `glasslike/qico#19`. Without it `dev` did not build on OpenBSD and on
+  i386 with a 64-bit `time_t`.
 - `6a40c00`, `2a02db6`, `ddd6aee` printf formats: `glasslike/qico#20`
-  (glasslike `6c3abe8` fixed others): a `time_t` is still printed with
-  `%ld`, `%lu`, `%lo` or `%lX` in `emsi.c:566`, `freq.c:80`, `janus.c:780`,
-  `ls_zsend.c:248`, `outbound.c:978`, `outbound.c:980`, `qcc.c:766`,
-  `session.c:1258` (CI warnings where `time_t` is `long long`: OpenBSD,
-  i386 with a 64-bit `time_t`). In `janus.c:780` and `ls_zsend.c:248` the
-  file time goes on the wire, so it is wrong there, not only in the log.
+  (glasslike `6c3abe8` fixed others): a `time_t` was printed and read as a
+  `long`. In Janus and ZModem the file time goes on the wire, so it was
+  wrong there, not only in the log.
 - `a2223c8` files of 2 GiB and more: `glasslike/qico#21` (binkp only; Hydra
-  and ZModem send such a file, only the log is wrong): glasslike `e76d56f`
-  skips such a file only when binkp receives it. `txopen()` still puts
-  `st_size` into the `int` `sendf.ftot`, and `rxopen()` puts the offered
-  size into the `int` `recvf.ftot` for Hydra, ZModem and Janus.
-- `fadd1e6` received file names "", "." or "..": `glasslike/qico#22`:
-  `binkp_disk_name()` refuses them for binkp, but `rxopen()` (Hydra,
-  ZModem, Janus) checks only an empty `name`, not an empty or dot base
-  name.
+  and ZModem send such a file, only the log is wrong): Hydra and ZModem are
+  issue #5.
+- `fadd1e6` received file names "", "." or "..": `glasslike/qico#22`
+  (`rxopen()`, for Hydra, ZModem and Janus).
 
 Fixed in `dev` in its own way (no port):
 
@@ -71,6 +61,13 @@ Fixed in `dev` in its own way (no port):
 - `97ebe83`, `2649f64` C23 builds: the portable CI of `stage` builds on all
   systems (macOS: see the run).
 - `0e6ab71` qcc at EOF of stdin: `glasslike/qico#16`, merged (`b6bdf0b`).
+
+## Merged from this fork
+
+- ZModem ZCRC answer: `glasslike/qico#23` (`86dae42`), and the maintainer's
+  `fee11b2`: ZFERR when the read of the file fails. qico does not ask for
+  ZCRC itself, so `tests/lab` does not see it; `tests/unit/test_crc.c`
+  checks the CRC.
 
 ## Fixed (in the old master, in glasslike dev unless listed above)
 

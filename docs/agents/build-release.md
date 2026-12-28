@@ -27,10 +27,9 @@ here. On `stage` (the open PRs, which make the build clean) it adds
 that clean the build (#24 to #33) are in `dev`, use `-Werror` on all
 branches.
 
-Expected red on `node` until the PRs are in `dev`: Linux i386 and OpenBSD
-(`janus.c:206`, glasslike/qico#19) and `sanitize` (LeakSanitizer stops
-`test_log` in the known bug of `log_init()`, glasslike/qico#26: the `xfail`
-count cannot match). `stage` is green on all of them.
+Expected red on `node` until the PR is in `dev`: `sanitize` (LeakSanitizer
+stops `test_log` in the known bug of `log_init()`, glasslike/qico#26: the
+`xfail` count cannot match). `stage` is green on all of them.
 
 The workflows of glasslike (`compile-check.yml`, `debian-12.yml`,
 `debian-13.yml`, `netbsd.yml`, scripts in `.github/scripts/`) run only by
@@ -100,7 +99,7 @@ Rules:
 ```sh
 git fetch glasslike && git fetch qico-gl
 git switch -C stage qico-gl/node
-for pr in 18:glasslike/rootdir-chdir-log 20:qico-gl/fix-time-t-formats; do
+for pr in 24:qico-gl/fix-flagexp-regen 25:qico-gl/fix-islocked-fclose; do
   git merge --no-ff --no-edit -m "stage: merge glasslike/qico#${pr%%:*} (${pr#*:})" "${pr#*:}"
 done
 git push -f qico-gl stage
@@ -113,12 +112,6 @@ The list of PR branches in `stage` now:
 
 | PR | Branch | Repository |
 |---|---|---|
-| glasslike/qico#18 | `rootdir-chdir-log` | `glasslike` |
-| glasslike/qico#19 | `fix-janus-rpos-time-t` | `qico-gl` |
-| glasslike/qico#20 | `fix-time-t-formats` | `qico-gl` |
-| glasslike/qico#21 | `fix-binkp-2gib-send` | `qico-gl` |
-| glasslike/qico#22 | `fix-rxopen-dot-names` | `qico-gl` |
-| glasslike/qico#23 | `fix-zmodem-zcrc-nul` | `qico-gl` |
 | glasslike/qico#24 | `fix-flagexp-regen` | `qico-gl` |
 | glasslike/qico#25 | `fix-islocked-fclose` | `qico-gl` |
 | glasslike/qico#26 | `fix-log-syslog-priority` | `qico-gl` |
@@ -132,6 +125,5 @@ The list of PR branches in `stage` now:
 | glasslike/qico#34 | `fix-ip-hangup` | `qico-gl` |
 | crazybrake/qico-gl#17, on top of #34 | `fix-write-wait` | `qico-gl` |
 
-The branch of #18 was pushed to `glasslike/qico` before this fork existed;
-new PR branches are in this fork. Merged and out of `stage`: #16, #17
-(2026-12-24).
+Merged and out of `stage`: #16, #17 (2026-12-24), #18 to #23 (synced
+2026-12-28, `dev` `fee11b2`).
