@@ -27,9 +27,11 @@ here. On `stage` (the open PRs, which make the build clean) it adds
 that clean the build (#24 to #33) are in `dev`, use `-Werror` on all
 branches.
 
-Expected red on `node` until the PR is in `dev`: `sanitize` (LeakSanitizer
-stops `test_log` in the known bug of `log_init()`, glasslike/qico#26: the
-`xfail` count cannot match). `stage` is green on all of them.
+Expected red on `node` until the PRs are in `dev`: `sanitize`
+(LeakSanitizer stops `test_log` in the known bug of `log_init()`,
+glasslike/qico#26: the `xfail` count cannot match) and Linux i386 (its
+container has no flex, so `test_flagexp` fails 12 checks and not the 2 of
+`xfail`: issue #11, glasslike/qico#24). `stage` is green on both.
 
 The workflows of glasslike (`compile-check.yml`, `debian-12.yml`,
 `debian-13.yml`, `netbsd.yml`, scripts in `.github/scripts/`) run only by
