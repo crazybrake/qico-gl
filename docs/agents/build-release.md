@@ -24,14 +24,18 @@ image, run it by hand on `stage`. On `node` it compiles with
 warning is shown in the log and fixed by a PR to `glasslike/qico`, not
 here. On `stage` (the open PRs, which make the build clean) it adds
 `-Werror`, so a new warning stops the packages for the node. When the PRs
-that clean the build (#24 to #33) are in `dev`, use `-Werror` on all
+that clean the build (#25 to #33) are in `dev`, use `-Werror` on all
 branches.
 
-Expected red on `node` until the PRs are in `dev`: `sanitize`
+Expected red on `node` until the PR is in `dev`: `sanitize`
 (LeakSanitizer stops `test_log` in the known bug of `log_init()`,
-glasslike/qico#26: the `xfail` count cannot match) and Linux i386 (its
-container has no flex, so `test_flagexp` fails 12 checks and not the 2 of
-`xfail`: issue #11, glasslike/qico#24). `stage` is green on both.
+glasslike/qico#26: the `xfail` count cannot match). `stage` is green.
+
+The flag parser: `make` checks `src/flagparser.stamp` and stops when
+`flaglex.l`, `flagexp.y` or the generated files changed without it. After
+a change of the grammar run `sh src/flagparser-stamp.sh regen` and commit
+the generated files and the stamp together. Never delete `flaglex.c`,
+`flagexp.c` or `flagexp.h` before a build.
 
 The workflows of glasslike (`compile-check.yml`, `debian-12.yml`,
 `debian-13.yml`, `netbsd.yml`, scripts in `.github/scripts/`) run only by
@@ -101,7 +105,7 @@ Rules:
 ```sh
 git fetch glasslike && git fetch qico-gl
 git switch -C stage qico-gl/node
-for pr in 24:qico-gl/fix-flagexp-regen 25:qico-gl/fix-islocked-fclose; do
+for pr in 25:qico-gl/fix-islocked-fclose 26:qico-gl/fix-log-syslog-priority; do
   git merge --no-ff --no-edit -m "stage: merge glasslike/qico#${pr%%:*} (${pr#*:})" "${pr#*:}"
 done
 git push -f qico-gl stage
@@ -114,7 +118,6 @@ The list of PR branches in `stage` now:
 
 | PR | Branch | Repository |
 |---|---|---|
-| glasslike/qico#24 | `fix-flagexp-regen` | `qico-gl` |
 | glasslike/qico#25 | `fix-islocked-fclose` | `qico-gl` |
 | glasslike/qico#26 | `fix-log-syslog-priority` | `qico-gl` |
 | glasslike/qico#27 | `fix-log-va-start` | `qico-gl` |
@@ -128,4 +131,4 @@ The list of PR branches in `stage` now:
 | glasslike/qico#35, on top of #34 | `fix-write-wait` | `qico-gl` |
 
 Merged and out of `stage`: #16, #17 (2026-12-24), #18 to #23 (synced
-2026-12-28, `dev` `fee11b2`).
+2026-12-28, `dev` `fee11b2`), #24 (synced 2027-01-02, `dev` `7916097`).
